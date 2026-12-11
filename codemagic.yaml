@@ -34,15 +34,15 @@ workflows:
 
       - name: Build signed iOS application
         script: |
+          set -e
+          : "${SUPABASE_URL:?Missing Supabase URL}"
+          : "${SUPABASE_PUBLISHABLE_KEY:?Missing Supabase key}"
+
           flutter build ipa --release \
             --build-number=$BUILD_NUMBER \
             --dart-define="SUPABASE_URL=$SUPABASE_URL" \
             --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" \
             --export-options-plist=/Users/builder/export_options.plist
-
-    artifacts:
-      - build/ios/ipa/*.ipa
-      - /tmp/xcodebuild_logs/*.log
 
     publishing:
       app_store_connect:
