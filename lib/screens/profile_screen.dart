@@ -30,6 +30,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _savingProfile = false;
   bool _savingPw = false;
   bool _pushBusy = false;
+  bool _deletingAccount = false;
 
   @override
   void dispose() {
@@ -136,6 +137,79 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<String?> _confirmAccountDeletion() async {
+    var password = '';
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Delete your account?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'This permanently deletes your account, profile, saved scriptures, and feedback. This cannot be undone. Enter your current password to continue.',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                obscureText: true,
+                autofocus: true,
+                autofillHints: const [AutofillHints.password],
+                decoration: const InputDecoration(
+                  labelText: 'Current password',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (value) => setDialogState(() => password = value),
+                onSubmitted: (_) {
+                  if (password.isNotEmpty) {
+                    Navigator.of(dialogContext).pop(password);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: password.isEmpty
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(password),
+              style: TextButton.styleFrom(foregroundColor: DP.danger),
+              child: const Text('Delete account'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return result;
+  }
+
+  Future<void> _deleteAccount(Session session) async {
+    final password = await _confirmAccountDeletion();
+    if (password == null) return;
+
+    setState(() => _deletingAccount = true);
+    try {
+      final warning = await deleteOwnAccount(password);
+      if (mounted) {
+        toast(
+          context,
+          warning ?? 'Your account has been deleted.',
+          warning == null ? ToastType.success : ToastType.error,
+        );
+      }
+      await session.signOut();
+    } catch (e) {
+      if (mounted) toast(context, toAppError(e).message, ToastType.error);
+    } finally {
+      if (mounted) setState(() => _deletingAccount = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
@@ -197,7 +271,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Account security',
-                  style: TextStyle(fontFamily: DP.serif, fontSize: 17, fontWeight: FontWeight.w700)),
+                  style: TextStyle(
+                      fontFamily: DP.serif,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               Text('Choose a strong password to protect your account.',
                   style:
@@ -224,8 +301,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: DP.gold, size: 20),
                 const SizedBox(width: 8),
                 const Text('Scripture alerts',
-                    style:
-                        TextStyle(fontFamily: DP.serif, fontSize: 17, fontWeight: FontWeight.w700)),
+                    style: TextStyle(
+                        fontFamily: DP.serif,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700)),
               ]),
               const SizedBox(height: 6),
               Text(
@@ -238,6 +317,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           DPButton('Log out of Divine Passport',
               style: BtnStyle.ghost, onPressed: () => session.signOut()),
+          DPCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Delete account',
+                  style: TextStyle(
+                      color: DP.danger,
+                      fontFamily: DP.serif,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Permanently remove your account and its associated app data.',
+                  style: TextStyle(color: c.muted, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed:
+                        _deletingAccount ? null : () => _deleteAccount(session),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    label: Text(_deletingAccount
+                        ? 'Deleting account…'
+                        : 'Delete account'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: DP.danger,
+                      side: const BorderSide(color: DP.danger),
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ]),
       ),
     ]);

@@ -54,6 +54,19 @@ When the admin enables a valid YouTube stream, the Home screen detects it within
 when the member taps **Watch on YouTube**.
 Stream visibility is controlled by the admin's visibility toggle.
 
+## Account deletion
+
+Members can permanently delete their account from **My Profile → Delete account** after confirming their current
+password. The app calls the `delete-account` Supabase Edge Function, which removes the authenticated user and cascades
+their account-owned database data. Deploy that function to the same Supabase project used by the app from the web
+project directory:
+
+```shell
+npm run setup:functions -- --functions=delete-account --project-ref=<app-supabase-project-ref>
+```
+
+The function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY`; never add that key to the Flutter app.
+
 The church mark in `assets/images/app_icon.png` is used for Android, iOS, and web icons. After changing it, regenerate
 the platform icons with `dart run flutter_launcher_icons`.
 

@@ -8,6 +8,9 @@ workflows:
       app_store_connect: Divine Passport
 
     environment:
+      vars:
+        SUPABASE_URL: https://tflsestsqindalsgogvv.supabase.co
+        SUPABASE_PUBLISHABLE_KEY: sb_publishable_9QRpB0Pvw2LbEOd0I8R3Wg_6W1JREuM
       flutter: "3.44.6"
       xcode: latest
       cocoapods: default
@@ -34,6 +37,8 @@ workflows:
         script: |
           flutter build ipa --release \
             --build-number=$BUILD_NUMBER \
+            --dart-define="SUPABASE_URL=$SUPABASE_URL" \
+            --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" \
             --export-options-plist=/Users/builder/export_options.plist
 
     artifacts:

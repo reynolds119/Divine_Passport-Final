@@ -43,12 +43,20 @@ String? _typeFromName(String name) {
 
 /// Opens the gallery and validates the pick (JPEG/PNG/WebP, under 750 KB). Returns null if cancelled.
 Future<Avatar?> pickAvatar() async {
-  final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 900, maxHeight: 900, imageQuality: 85);
+  final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 900,
+      maxHeight: 900,
+      imageQuality: 85);
   if (file == null) return null;
-  final type = _typeFromName(file.name) ?? _typeFromName(file.path) ?? file.mimeType;
+  final type =
+      _typeFromName(file.name) ?? _typeFromName(file.path) ?? file.mimeType;
   final bytes = await file.readAsBytes();
-  if (type == null || !_avatarTypes.contains(type) || bytes.length > _avatarMaxBytes) {
-    throw AppAuthError('Choose a JPEG, PNG, or WebP image smaller than 750 KB.');
+  if (type == null ||
+      !_avatarTypes.contains(type) ||
+      bytes.length > _avatarMaxBytes) {
+    throw AppAuthError(
+        'Choose a JPEG, PNG, or WebP image smaller than 750 KB.');
   }
   return Avatar(bytes, type);
 }
@@ -57,11 +65,16 @@ Future<Avatar?> pickAvatar() async {
 
 Future<String> updateProfilePhoto(Avatar photo) async {
   final user = supabase.auth.currentSession?.user;
-  if (user == null) throw AppAuthError('Please sign in before changing your photo.');
-  final path = '${user.id}/profile-${DateTime.now().millisecondsSinceEpoch}.${photo.extension}';
-  await supabase.storage.from('avatars').uploadBinary(path, photo.bytes, fileOptions: FileOptions(contentType: photo.contentType));
+  if (user == null)
+    throw AppAuthError('Please sign in before changing your photo.');
+  final path =
+      '${user.id}/profile-${DateTime.now().millisecondsSinceEpoch}.${photo.extension}';
+  await supabase.storage.from('avatars').uploadBinary(path, photo.bytes,
+      fileOptions: FileOptions(contentType: photo.contentType));
   final url = supabase.storage.from('avatars').getPublicUrl(path);
-  await supabase.from('profiles').update({'profile_photo': url}).eq('user_id', user.id);
+  await supabase
+      .from('profiles')
+      .update({'profile_photo': url}).eq('user_id', user.id);
   return url;
 }
 
@@ -72,7 +85,11 @@ Future<void> _stashPendingAvatar(String identity, Avatar photo) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _pendingAvatarKey,
-      jsonEncode({'identity': identity, 'type': photo.contentType, 'data': base64Encode(photo.bytes)}),
+      jsonEncode({
+        'identity': identity,
+        'type': photo.contentType,
+        'data': base64Encode(photo.bytes)
+      }),
     );
   } catch (_) {}
 }
@@ -83,9 +100,13 @@ Future<Profile> _applyPendingAvatar(Profile profile) async {
     final raw = prefs.getString(_pendingAvatarKey);
     if (raw == null) return profile;
     final saved = jsonDecode(raw) as Map<String, dynamic>;
-    final mine = [profile.email, profile.phone].whereType<String>().map((v) => v.toLowerCase());
-    if (!mine.contains((saved['identity'] as String? ?? '').toLowerCase())) return profile;
-    final url = await updateProfilePhoto(Avatar(base64Decode(saved['data'] as String), saved['type'] as String));
+    final mine = [profile.email, profile.phone]
+        .whereType<String>()
+        .map((v) => v.toLowerCase());
+    if (!mine.contains((saved['identity'] as String? ?? '').toLowerCase()))
+      return profile;
+    final url = await updateProfilePhoto(
+        Avatar(base64Decode(saved['data'] as String), saved['type'] as String));
     await prefs.remove(_pendingAvatarKey);
     return profile.copyWith(profilePhoto: url);
   } catch (_) {
@@ -120,7 +141,11 @@ Future<Profile?> getProfile() async {
 
   Map<String, dynamic>? row;
   try {
-    row = await supabase.from('profiles').select(_profileFields).eq('user_id', user.id).maybeSingle();
+    row = await supabase
+        .from('profiles')
+        .select(_profileFields)
+        .eq('user_id', user.id)
+        .maybeSingle();
   } catch (error) {
     throw toAppError(error);
   }
@@ -130,8 +155,10 @@ Future<Profile?> getProfile() async {
     // or created from the Supabase dashboard), build it now instead of locking the member out.
     try {
       final ensured = await supabase.rpc('ensure_my_profile');
-      final first = ensured is List ? (ensured.isEmpty ? null : ensured.first) : ensured;
-      if (first is Map && first['user_id'] != null) row = Map<String, dynamic>.from(first);
+      final first =
+          ensured is List ? (ensured.isEmpty ? null : ensured.first) : ensured;
+      if (first is Map && first['user_id'] != null)
+        row = Map<String, dynamic>.from(first);
     } catch (error) {
       final d = describeAuthError(error);
       throw AppAuthError(
@@ -143,11 +170,14 @@ Future<Profile?> getProfile() async {
       );
     }
     if (row == null) {
-      throw AppAuthError('Your account profile is missing. Please contact an administrator.', code: 'profile_missing');
+      throw AppAuthError(
+          'Your account profile is missing. Please contact an administrator.',
+          code: 'profile_missing');
     }
   }
 
-  final profile = Profile.fromMap(row, userId: user.id, fallbackEmail: user.email, fallbackPhone: user.phone);
+  final profile = Profile.fromMap(row,
+      userId: user.id, fallbackEmail: user.email, fallbackPhone: user.phone);
   return _applyPendingAvatar(profile);
 }
 
@@ -169,7 +199,6 @@ Future<ProfileResult> loadApprovedProfile() async {
   return ProfileResult(profile);
 }
 
-
 /// Marks a sign-in / sign-up step as in progress so the session listener doesn't also react to the
 /// `signedIn` event the SDK emits for it (the screen finishes the flow itself, with its success animation).
 class AuthFlow {
@@ -187,7 +216,8 @@ class AuthFlow {
   }
 }
 
-Future<Profile> login(String identifier, String password) => AuthFlow.run(() => _login(identifier, password));
+Future<Profile> login(String identifier, String password) =>
+    AuthFlow.run(() => _login(identifier, password));
 
 Future<RegisterResult> register({
   required String email,
@@ -210,7 +240,8 @@ Future<RegisterResult> register({
           photo: photo,
         ));
 
-Future<Profile> verifyEmailCode(String email, String token) => AuthFlow.run(() => _verifyEmailCode(email, token));
+Future<Profile> verifyEmailCode(String email, String token) =>
+    AuthFlow.run(() => _verifyEmailCode(email, token));
 
 Future<Profile> verifyPhoneSignup(String phone, String token, Avatar? photo) =>
     AuthFlow.run(() => _verifyPhoneSignup(phone, token, photo));
@@ -220,11 +251,14 @@ Future<Profile> verifyPhoneSignup(String phone, String token, Avatar? photo) =>
 Future<Profile> _login(String identifier, String password) async {
   final value = identifier.trim();
   final byEmail = isEmail(value);
-  final phone = byEmail ? null : normalizePhone(value, AppConfig.defaultCountryCode);
+  final phone =
+      byEmail ? null : normalizePhone(value, AppConfig.defaultCountryCode);
   if (!byEmail && phone == null) {
-    throw AppAuthError('Enter a valid email address or phone number.', code: 'invalid_identifier');
+    throw AppAuthError('Enter a valid email address or phone number.',
+        code: 'invalid_identifier');
   }
-  if (password.isEmpty) throw AppAuthError('Enter your password.', code: 'missing_password');
+  if (password.isEmpty)
+    throw AppAuthError('Enter your password.', code: 'missing_password');
 
   try {
     await supabase.auth.signInWithPassword(
@@ -238,11 +272,14 @@ Future<Profile> _login(String identifier, String password) async {
 
   final result = await loadApprovedProfile();
   if (result.pendingApproval) {
-    throw AppAuthError('Your registration is awaiting admin approval.', code: 'pending_approval');
+    throw AppAuthError('Your registration is awaiting admin approval.',
+        code: 'pending_approval');
   }
   final profile = result.profile;
   if (profile == null) {
-    throw AppAuthError("You're signed in, but we couldn't load your account. Please try again.", code: 'profile_unavailable');
+    throw AppAuthError(
+        "You're signed in, but we couldn't load your account. Please try again.",
+        code: 'profile_unavailable');
   }
   return profile;
 }
@@ -283,14 +320,19 @@ Future<RegisterResult> _register({
   final cleanEmail = email.trim().toLowerCase();
   final normalizedPhone = normalizePhone(phone, AppConfig.defaultCountryCode);
   if (phone.trim().isNotEmpty && normalizedPhone == null) {
-    throw AppAuthError('Enter a valid phone number with its country code, for example +233 24 123 4567.');
+    throw AppAuthError(
+        'Enter a valid phone number with its country code, for example +233 24 123 4567.');
   }
   if (deliveryChannel == 'phone' && normalizedPhone == null) {
     throw AppAuthError('Enter a valid phone number with its country code.');
   }
-  if (cleanEmail.isEmpty && normalizedPhone == null) throw AppAuthError('Enter your email address or phone number.');
-  if (cleanEmail.isNotEmpty && !isEmail(cleanEmail)) throw AppAuthError('Enter a valid email address.');
-  if (!validPassword(password)) throw AppAuthError('Password needs 8+ characters, a capital letter and a number.');
+  if (cleanEmail.isEmpty && normalizedPhone == null)
+    throw AppAuthError('Enter your email address or phone number.');
+  if (cleanEmail.isNotEmpty && !isEmail(cleanEmail))
+    throw AppAuthError('Enter a valid email address.');
+  if (!validPassword(password))
+    throw AppAuthError(
+        'Password needs 8+ characters, a capital letter and a number.');
 
   final meta = <String, dynamic>{
     'full_name': fullName.trim(),
@@ -316,11 +358,14 @@ Future<RegisterResult> _register({
   }
 
   if (isAlreadyRegistered(res.user?.identities, hasUser: res.user != null)) {
-    return RegisterResult(alreadyRegistered: true, email: cleanEmail, phone: normalizedPhone);
+    return RegisterResult(
+        alreadyRegistered: true, email: cleanEmail, phone: normalizedPhone);
   }
 
   if (res.session == null) {
-    if (photo != null) await _stashPendingAvatar(cleanEmail.isEmpty ? normalizedPhone! : cleanEmail, photo);
+    if (photo != null)
+      await _stashPendingAvatar(
+          cleanEmail.isEmpty ? normalizedPhone! : cleanEmail, photo);
     return RegisterResult(
       confirmationRequired: true,
       channel: usePhoneIdentity ? 'phone' : 'email',
@@ -332,7 +377,9 @@ Future<RegisterResult> _register({
   final result = await loadApprovedProfile();
   final loadedProfile = result.profile;
   if (loadedProfile == null) {
-    throw AppAuthError("Your account was created, but we couldn't sign you in. Please sign in.", code: 'profile_unavailable');
+    throw AppAuthError(
+        "Your account was created, but we couldn't sign you in. Please sign in.",
+        code: 'profile_unavailable');
   }
   Profile profile = loadedProfile;
   if (photo != null) {
@@ -351,18 +398,21 @@ Future<Profile> _verifyEmailCode(String email, String token) async {
   final code = cleanOtp(token);
   final address = email.trim().toLowerCase();
   try {
-    await supabase.auth.verifyOTP(email: address, token: code, type: OtpType.signup);
+    await supabase.auth
+        .verifyOTP(email: address, token: code, type: OtpType.signup);
   } catch (first) {
     try {
       // Already-confirmed accounts (e.g. the link was tapped first) use the generic email code type.
-      await supabase.auth.verifyOTP(email: address, token: code, type: OtpType.email);
+      await supabase.auth
+          .verifyOTP(email: address, token: code, type: OtpType.email);
     } catch (_) {
       throw toAppError(first);
     }
   }
   final loadedProfile = (await loadApprovedProfile()).profile;
   if (loadedProfile == null) {
-    throw AppAuthError('Your email is confirmed. Please sign in.', code: 'profile_unavailable', action: 'signin');
+    throw AppAuthError('Your email is confirmed. Please sign in.',
+        code: 'profile_unavailable', action: 'signin');
   }
   return loadedProfile;
 }
@@ -370,9 +420,14 @@ Future<Profile> _verifyEmailCode(String email, String token) async {
 /// Sends the confirmation email again. Supabase allows one per minute per address.
 Future<void> resendConfirmation(String email) async {
   final address = email.trim().toLowerCase();
-  if (!isEmail(address)) throw AppAuthError('Enter your email address first.', code: 'invalid_identifier');
+  if (!isEmail(address))
+    throw AppAuthError('Enter your email address first.',
+        code: 'invalid_identifier');
   try {
-    await supabase.auth.resend(type: OtpType.signup, email: address, emailRedirectTo: AppConfig.authRedirect);
+    await supabase.auth.resend(
+        type: OtpType.signup,
+        email: address,
+        emailRedirectTo: AppConfig.authRedirect);
   } catch (error) {
     throw toAppError(error);
   }
@@ -380,9 +435,12 @@ Future<void> resendConfirmation(String email) async {
 
 Future<void> requestPasswordReset(String email) async {
   final address = email.trim().toLowerCase();
-  if (!isEmail(address)) throw AppAuthError('Enter the email address you signed up with.', code: 'invalid_identifier');
+  if (!isEmail(address))
+    throw AppAuthError('Enter the email address you signed up with.',
+        code: 'invalid_identifier');
   try {
-    await supabase.auth.resetPasswordForEmail(address, redirectTo: AppConfig.authRedirect);
+    await supabase.auth
+        .resetPasswordForEmail(address, redirectTo: AppConfig.authRedirect);
   } catch (error) {
     throw toAppError(error);
   }
@@ -396,15 +454,18 @@ Future<void> resendPhoneCode(String phone) async {
   }
 }
 
-Future<Profile> _verifyPhoneSignup(String phone, String token, Avatar? photo) async {
+Future<Profile> _verifyPhoneSignup(
+    String phone, String token, Avatar? photo) async {
   try {
-    await supabase.auth.verifyOTP(phone: phone, token: cleanOtp(token), type: OtpType.sms);
+    await supabase.auth
+        .verifyOTP(phone: phone, token: cleanOtp(token), type: OtpType.sms);
   } catch (error) {
     throw toAppError(error);
   }
   final loadedProfile = (await loadApprovedProfile()).profile;
   if (loadedProfile == null) {
-    throw AppAuthError('Your phone is verified. Please sign in.', code: 'profile_unavailable', action: 'signin');
+    throw AppAuthError('Your phone is verified. Please sign in.',
+        code: 'profile_unavailable', action: 'signin');
   }
   Profile profile = loadedProfile;
   if (photo != null) {
@@ -421,6 +482,56 @@ Future<void> updatePassword(String newPassword) async {
   } catch (error) {
     throw toAppError(error);
   }
+}
+
+Future<String?> deleteOwnAccount(String password) async {
+  final user = supabase.auth.currentUser;
+  if (user == null) {
+    throw AppAuthError('Please sign in again before deleting your account.');
+  }
+
+  try {
+    if (user.email?.isNotEmpty == true) {
+      await supabase.auth.signInWithPassword(
+        email: user.email,
+        password: password,
+      );
+    } else if (user.phone?.isNotEmpty == true) {
+      await supabase.auth.signInWithPassword(
+        phone: user.phone,
+        password: password,
+      );
+    } else {
+      throw AppAuthError(
+          'This account cannot be reverified. Please contact an administrator.');
+    }
+  } catch (error) {
+    throw toAppError(error);
+  }
+
+  if (supabase.auth.currentUser?.id != user.id) {
+    throw AppAuthError(
+        'The confirmed sign-in did not match this account. Please try again.');
+  }
+
+  final response = await supabase.functions.invoke('delete-account');
+  final data = response.data;
+  final functionWarning = data is Map && data['warning'] is String
+      ? data['warning'] as String
+      : null;
+
+  await logout();
+  String? localWarning;
+  try {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(lastIdentityKey);
+    await preferences.remove(_pendingAvatarKey);
+  } catch (_) {
+    localWarning =
+        'Your account was deleted, but saved sign-in details could not be cleared from this device.';
+  }
+
+  return localWarning ?? functionWarning;
 }
 
 /// Signs out of *this* device only. (supabase defaults to signing the member out everywhere.)
