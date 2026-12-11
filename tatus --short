@@ -1,0 +1,101 @@
+ .gitignore                                         |     8 [32m+[m
+ .metadata                                          |    33 [32m+[m
+ analysis_options.yaml                              |     5 [32m+[m
+ android/.gitignore                                 |    14 [32m+[m
+ android/app/build.gradle.kts                       |    45 [32m+[m
+ android/app/src/debug/AndroidManifest.xml          |     7 [32m+[m
+ android/app/src/main/AndroidManifest.xml           |    56 [32m+[m
+ .../com/purefire/divine_passport/MainActivity.kt   |     5 [32m+[m
+ .../main/res/drawable-v21/launch_background.xml    |    12 [32m+[m
+ .../src/main/res/drawable/launch_background.xml    |    12 [32m+[m
+ .../app/src/main/res/mipmap-hdpi/ic_launcher.png   |   Bin [31m0[m -> [32m7058[m bytes
+ .../app/src/main/res/mipmap-mdpi/ic_launcher.png   |   Bin [31m0[m -> [32m3613[m bytes
+ .../app/src/main/res/mipmap-xhdpi/ic_launcher.png  |   Bin [31m0[m -> [32m11127[m bytes
+ .../app/src/main/res/mipmap-xxhdpi/ic_launcher.png |   Bin [31m0[m -> [32m21582[m bytes
+ .../src/main/res/mipmap-xxxhdpi/ic_launcher.png    |   Bin [31m0[m -> [32m34466[m bytes
+ android/app/src/main/res/values-night/styles.xml   |    18 [32m+[m
+ android/app/src/main/res/values/styles.xml         |    18 [32m+[m
+ android/app/src/profile/AndroidManifest.xml        |     7 [32m+[m
+ android/build.gradle.kts                           |    24 [32m+[m
+ android/gradle.properties                          |     7 [32m+[m
+ android/gradle/wrapper/gradle-wrapper.properties   |     5 [32m+[m
+ android/hs_err_pid26964.log                        |  1482 [32m+[m
+ android/hs_err_pid49264.log                        |   762 [32m+[m
+ android/replay_pid26964.log                        | 27145 [32m+++++++++++++++++++[m
+ android/replay_pid49264.log                        |  9592 [32m+++++++[m
+ android/settings.gradle.kts                        |    26 [32m+[m
+ assets/fonts/PlayfairDisplay-500-italic.ttf        |   Bin [31m0[m -> [32m49536[m bytes
+ assets/fonts/PlayfairDisplay-500.ttf               |   Bin [31m0[m -> [32m54104[m bytes
+ assets/fonts/PlayfairDisplay-600-italic.ttf        |   Bin [31m0[m -> [32m49540[m bytes
+ assets/fonts/PlayfairDisplay-600.ttf               |   Bin [31m0[m -> [32m54132[m bytes
+ assets/fonts/PlayfairDisplay-700-italic.ttf        |   Bin [31m0[m -> [32m49440[m bytes
+ assets/fonts/PlayfairDisplay-700.ttf               |   Bin [31m0[m -> [32m54060[m bytes
+ assets/fonts/PlayfairDisplay-800.ttf               |   Bin [31m0[m -> [32m54120[m bytes
+ assets/fonts/PlusJakartaSans-400.ttf               |   Bin [31m0[m -> [32m29828[m bytes
+ assets/fonts/PlusJakartaSans-500.ttf               |   Bin [31m0[m -> [32m29920[m bytes
+ assets/fonts/PlusJakartaSans-600.ttf               |   Bin [31m0[m -> [32m29900[m bytes
+ assets/fonts/PlusJakartaSans-700.ttf               |   Bin [31m0[m -> [32m29860[m bytes
+ assets/fonts/PlusJakartaSans-800.ttf               |   Bin [31m0[m -> [32m29864[m bytes
+ assets/images/app_icon.png                         |   Bin [31m0[m -> [32m165275[m bytes
+ assets/images/logo.png                             |   Bin [31m0[m -> [32m123675[m bytes
+ assets/images/slide_1.png                          |   Bin [31m0[m -> [32m162899[m bytes
+ assets/images/slide_2.png                          |   Bin [31m0[m -> [32m306341[m bytes
+ assets/images/slide_3.png                          |   Bin [31m0[m -> [32m756398[m bytes
+ assets/images/slide_5.png                          |   Bin [31m0[m -> [32m93145[m bytes
+ assets/images/slide_6.png                          |   Bin [31m0[m -> [32m344723[m bytes
+ assets/images/splash_logo.png                      |   Bin [31m0[m -> [32m184729[m bytes
+ assets/images/verse_header.png                     |   Bin [31m0[m -> [32m432551[m bytes
+ assets/images/whatsapp_channel_icon.png            |   Bin [31m0[m -> [32m33271[m bytes
+ ios/.gitignore                                     |    34 [32m+[m
+ ios/Flutter/AppFrameworkInfo.plist                 |    24 [32m+[m
+ ios/Flutter/Debug.xcconfig                         |     1 [32m+[m
+ ios/Flutter/Release.xcconfig                       |     1 [32m+[m
+ ios/Runner.xcodeproj/project.pbxproj               |   644 [32m+[m
+ .../project.xcworkspace/contents.xcworkspacedata   |     7 [32m+[m
+ .../xcshareddata/IDEWorkspaceChecks.plist          |     8 [32m+[m
+ .../xcshareddata/WorkspaceSettings.xcsettings      |     8 [32m+[m
+ .../xcshareddata/xcschemes/Runner.xcscheme         |   119 [32m+[m
+ ios/Runner.xcworkspace/contents.xcworkspacedata    |     7 [32m+[m
+ .../xcshareddata/IDEWorkspaceChecks.plist          |     8 [32m+[m
+ .../xcshareddata/WorkspaceSettings.xcsettings      |     8 [32m+[m
+ ios/Runner/AppDelegate.swift                       |    16 [32m+[m
+ .../AppIcon.appiconset/Contents.json               |     1 [32m+[m
+ .../AppIcon.appiconset/Icon-App-1024x1024@1x.png   |   Bin [31m0[m -> [32m398644[m bytes
+ .../AppIcon.appiconset/Icon-App-20x20@1x.png       |   Bin [31m0[m -> [32m863[m bytes
+ .../AppIcon.appiconset/Icon-App-20x20@2x.png       |   Bin [31m0[m -> [32m2401[m bytes
+ .../AppIcon.appiconset/Icon-App-20x20@3x.png       |   Bin [31m0[m -> [32m4545[m bytes
+ .../AppIcon.appiconset/Icon-App-29x29@1x.png       |   Bin [31m0[m -> [32m1451[m bytes
+ .../AppIcon.appiconset/Icon-App-29x29@2x.png       |   Bin [31m0[m -> [32m4375[m bytes
+ .../AppIcon.appiconset/Icon-App-29x29@3x.png       |   Bin [31m0[m -> [32m8413[m bytes
+ .../AppIcon.appiconset/Icon-App-40x40@1x.png       |   Bin [31m0[m -> [32m2401[m bytes
+ .../AppIcon.appiconset/Icon-App-40x40@2x.png       |   Bin [31m0[m -> [32m7491[m bytes
+ .../AppIcon.appiconset/Icon-App-40x40@3x.png       |   Bin [31m0[m -> [32m14196[m bytes
+ .../AppIcon.appiconset/Icon-App-50x50@1x.png       |   Bin [31m0[m -> [32m3416[m bytes
+ .../AppIcon.appiconset/Icon-App-50x50@2x.png       |   Bin [31m0[m -> [32m10514[m bytes
+ .../AppIcon.appiconset/Icon-App-57x57@1x.png       |   Bin [31m0[m -> [32m4220[m bytes
+ .../AppIcon.appiconset/Icon-App-57x57@2x.png       |   Bin [31m0[m -> [32m13036[m bytes
+ .../AppIcon.appiconset/Icon-App-60x60@2x.png       |   Bin [31m0[m -> [32m14196[m bytes
+ .../AppIcon.appiconset/Icon-App-60x60@3x.png       |   Bin [31m0[m -> [32m27698[m bytes
+ .../AppIcon.appiconset/Icon-App-72x72@1x.png       |   Bin [31m0[m -> [32m6277[m bytes
+ .../AppIcon.appiconset/Icon-App-72x72@2x.png       |   Bin [31m0[m -> [32m19113[m bytes
+ .../AppIcon.appiconset/Icon-App-76x76@1x.png       |   Bin [31m0[m -> [32m6912[m bytes
+ .../AppIcon.appiconset/Icon-App-76x76@2x.png       |   Bin [31m0[m -> [32m20856[m bytes
+ .../AppIcon.appiconset/Icon-App-83.5x83.5@2x.png   |   Bin [31m0[m -> [32m24410[m bytes
+ .../LaunchImage.imageset/Contents.json             |    23 [32m+[m
+ .../LaunchImage.imageset/LaunchImage.png           |   Bin [31m0[m -> [32m68[m bytes
+ .../LaunchImage.imageset/LaunchImage@2x.png        |   Bin [31m0[m -> [32m68[m bytes
+ .../LaunchImage.imageset/LaunchImage@3x.png        |   Bin [31m0[m -> [32m68[m bytes
+ .../Assets.xcassets/LaunchImage.imageset/README.md |     5 [32m+[m
+ ios/Runner/Base.lproj/LaunchScreen.storyboard      |    37 [32m+[m
+ ios/Runner/Base.lproj/Main.storyboard              |    26 [32m+[m
+ ios/Runner/Info.plist                              |    81 [32m+[m
+ ios/Runner/Runner-Bridging-Header.h                |     1 [32m+[m
+ ios/Runner/SceneDelegate.swift                     |     6 [32m+[m
+ ios/RunnerTests/RunnerTests.swift                  |    12 [32m+[m
+ lib/config.dart                                    |    24 [32m+[m
+ lib/core/auth_helpers.dart                         |   278 [32m+[m
+ lib/core/auth_service.dart                         |   431 [32m+[m
+ lib/core/chime.dart                                |    66 [32m+[m
+ lib/core/live_stream_settings.dart                 |    62 [32m+[m
+ lib/core/models.dart                               |   107 [32m+[m
+ lib/core/

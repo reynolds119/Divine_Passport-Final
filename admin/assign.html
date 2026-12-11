@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1a3f" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <title>Assign verses · Divine Passport</title>
+    <link rel="stylesheet" href="css/admin.css" />
+  </head>
+  <body>
+    <aside class="side">
+      <div class="brand">
+        <img src="../assets/images/logo.png" alt="Pure Fire Miracle Ministries International" />
+        <div>DIVINE <span>PASSPORT</span></div>
+      </div>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="scriptures.html">Scriptures</a>
+      <a href="assign.html" class="on">Assign verses</a>
+      <a href="signups.html" id="nav-signups">Signups</a>
+      <a href="#" id="logout">Logout</a>
+    </aside>
+    <main class="content">
+      <div class="bar">
+        <button class="burger" aria-label="Open navigation">☰</button>
+        <h1>Assign uploaded scriptures</h1>
+        <button class="btn sm ghost logout-btn" type="button" data-logout>Logout</button>
+      </div>
+
+      <section class="panel" style="margin-bottom: 16px">
+        <h3>Select multiple uploaded scriptures</h3>
+        <p class="hint">
+          Choose scriptures from the PDF library or any passages uploaded on the Scriptures page. You can assign every
+          selected scripture to all approved members, members still awaiting a scripture, or only members you choose.
+        </p>
+        <div id="bible-status" class="callout"></div>
+
+        <form id="assign-form" novalidate>
+          <label class="field-label" for="scripture-search">Scripture library</label>
+          <div class="topic-input">
+            <input id="scripture-search" type="search" placeholder="Search reference or scripture text" autocomplete="off" />
+          </div>
+          <div class="pick-bar" style="margin-top:8px">
+            <button class="btn sm ghost" id="scripture-select-all" type="button">Select all shown</button>
+          </div>
+          <div class="pick-list" id="scripture-list"><div class="empty">Loading scriptures…</div></div>
+          <p class="hint" id="scripture-count" style="margin-top:8px">No scriptures selected.</p>
+
+          <div class="grid2">
+            <div>
+              <label class="field-label" for="audience">Who receives verses</label>
+              <select id="audience" aria-label="Who receives verses">
+                <option value="all">All approved members</option>
+                <option value="awaiting">Members still awaiting a scripture</option>
+                <option value="pick">Only the members I choose…</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="pick-box" hidden>
+            <div class="pick-bar">
+              <input id="pick-search" type="search" placeholder="Search by name or email" aria-label="Search members" />
+              <button class="btn sm ghost" id="pick-all" type="button">Select all shown</button>
+            </div>
+            <div class="pick-list" id="pick-list"><div class="empty">Loading members…</div></div>
+            <p class="hint" id="pick-count" style="margin-top: 8px">No members chosen.</p>
+          </div>
+
+          <div class="send-bar">
+            <button class="btn" id="assign" type="submit">Assign selected scriptures</button>
+          </div>
+        </form>
+        <div id="result" aria-live="polite"></div>
+      </section>
+
+      <section class="panel">
+        <h3>Recent assignments</h3>
+        <div id="recent"><div class="empty">Loading…</div></div>
+      </section>
+    </main>
+    <script type="module">
+      import { assignUploaded } from "./js/admin.js";
+      assignUploaded();
+    </script>
+    <script type="module" src="../js/pwa.js"></script>
+  </body>
+</html>

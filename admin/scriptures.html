@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1a3f" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <title>Admin · Divine Passport</title>
+    <link rel="stylesheet" href="css/admin.css" />
+  </head>
+  <body>
+    <aside class="side">
+      <div class="brand">
+        <img src="../assets/images/logo.png" alt="Pure Fire Miracle Ministries International" />
+        <div>DIVINE <span>PASSPORT</span></div>
+      </div>
+      <a href="dashboard.html">Dashboard</a
+      ><a href="scriptures.html" class="on">Scriptures</a
+      ><a href="assign.html">Assign verses</a
+      ><a href="signups.html" id="nav-signups">Signups</a
+      ><a href="#" id="logout">Logout</a>
+    </aside>
+    <div class="content">
+      <div class="bar">
+        <button class="burger">☰</button>
+        <h1>Scriptures</h1>
+        <button class="btn sm ghost logout-btn" type="button" data-logout>Logout</button>
+      </div>
+      <div class="panel" style="margin-bottom: 16px">
+        <h3>Broadcast scripture</h3>
+        <p class="hint">
+          Members keep the current broadcast scripture until you broadcast another.
+          New broadcasts appear the next time a member opens the app.
+        </p>
+        <div id="current-broadcast" class="hint">Loading current broadcast…</div>
+        <form id="broadcast" style="display: grid; gap: 10px">
+          <label class="field-label" for="broadcast-search">Choose one or more scriptures</label>
+          <input id="broadcast-search" type="search" placeholder="Search broadcast scriptures" />
+          <select id="broadcast-audience">
+            <option value="all">All approved members</option>
+            <option value="awaiting">Members still awaiting a scripture</option>
+          </select>
+          <div id="broadcast-scriptures" class="pick-list"></div>
+          <button class="btn" id="broadcast-button" type="submit" disabled>Broadcast selected scriptures</button>
+        </form>
+      </div>
+      <div class="panel" style="margin-bottom: 16px">
+        <h3>Add a passage from the Bible</h3>
+        <p class="hint">
+          Type a reference such as <b>John 3:16</b> or <b>Psalm 23:1-3</b>. The text comes from the Bible installed in your
+          database, so there is nothing to retype. Press <b>Use this text</b> to copy it into the Upload form below.
+        </p>
+        <div id="lookup-help" class="callout" hidden></div>
+        <form id="lookup" class="lookup-bar" novalidate>
+          <input id="lookup-ref" type="text" placeholder="John 3:16" autocomplete="off" aria-label="Bible reference" required />
+          <select id="lookup-version" aria-label="Bible version"><option value="KJV">KJV</option></select>
+          <button class="btn sm" type="submit">Look up</button>
+        </form>
+        <div id="lookup-result" aria-live="polite"></div>
+      </div>
+      <div class="panel" style="margin-bottom: 16px" id="upload-panel">
+        <h3>Upload</h3>
+        <form id="add" style="display: grid; gap: 10px">
+          <div>
+            <label class="hint" for="pdf-file"><b>Load from a PDF</b></label>
+            <input id="pdf-file" type="file" accept="application/pdf,.pdf" />
+            <small id="pdf-status" class="hint" aria-live="polite"></small>
+          </div>
+          <input id="ref" placeholder="Reference e.g. Psalm 23:1" /><input
+            id="body"
+            placeholder="Scripture text"
+          /><input id="note" placeholder="Short reflection (optional)" />
+          <textarea
+            id="bulk"
+            rows="4"
+            placeholder="Or paste Bible verses: Reference KJV on one line, then [verse number] text. You can also use Reference | Text | Reflection, one per line."
+            style="
+              padding: 12px;
+              border: 1.5px solid #dbe2f2;
+              border-radius: 10px;
+              font: inherit;
+            "
+          ></textarea
+          ><button class="btn">Upload</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Library</h3>
+        <p class="hint">
+          Each unused selected scripture is assigned once to a different randomly chosen approved member. Sent
+          scriptures and the current broadcast are unavailable here. Other members keep their current scripture.
+        </p>
+        <div class="send-bar scripture-distribution">
+          <button class="btn" id="distribute-scriptures" type="button" disabled>Assign selected scriptures once</button>
+          <span class="hint" id="distribution-count" aria-live="polite">No scriptures selected.</span>
+        </div>
+        <div id="distribution-result" class="hint" aria-live="polite"></div>
+        <div id="list"></div>
+      </div>
+    </div>
+    <script type="module">
+      import { scriptures } from "./js/admin.js";
+      scriptures();
+    </script>
+      <script type="module" src="../js/pwa.js"></script>
+  </body>
+</html>
