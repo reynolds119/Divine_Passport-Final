@@ -64,7 +64,7 @@ class Session extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final result = await loadApprovedProfile();
+      final result = await loadApprovedProfile().timeout(const Duration(seconds: 15));
       profile = result.profile;
     } catch (error) {
       loadError = error;

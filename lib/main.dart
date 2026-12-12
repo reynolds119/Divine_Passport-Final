@@ -19,15 +19,43 @@ Future<void> main() async {
     return;
   }
 
-  await Supabase.initialize(
-    url: AppConfig.supabaseUrl,
-    publishableKey: AppConfig.supabasePublishableKey,
-    authOptions: const FlutterAuthClientOptions(autoRefreshToken: true),
-  );
+  try {
+    await Supabase.initialize(
+      url: AppConfig.supabaseUrl,
+      publishableKey: AppConfig.supabasePublishableKey,
+      authOptions: const FlutterAuthClientOptions(
+        autoRefreshToken: true,
+      ),
+    ).timeout(const Duration(seconds: 20));
 
-  final session = Session();
-  runApp(DivinePassportApp(session: session));
-  await session.start();
+    final session = Session();
+    runApp(DivinePassportApp(session: session));
+    await session.start();
+  } catch (error, stackTrace) {
+    debugPrint('STARTUP ERROR: $error');
+    debugPrintStack(stackTrace: stackTrace);
+
+    runApp(
+      const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Divine Passport could not start. '
+                  'Please check your internet connection '
+                  'and restart the application.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class DivinePassportApp extends StatelessWidget {
@@ -130,10 +158,28 @@ class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
                 padding: const EdgeInsets.symmetric(horizontal: 40),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 360),
-                  child: Image.asset(
-                    'assets/images/splash_logo.png',
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Image.asset(
+                        'assets/images/splash_logo.png',
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Text(
+                            'Divine Passport',
+                            style: TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 30),
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      const Text('Starting Divine Passport...'),
+                    ],
                   ),
                 ),
               ),
