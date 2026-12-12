@@ -1,5 +1,10 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+
+import '../core/firebase_messaging_service.dart';
 import '../theme.dart';
 import 'give_screen.dart';
 import 'home_screen.dart';
@@ -16,7 +21,51 @@ class MemberShell extends StatefulWidget {
 
 class _MemberShellState extends State<MemberShell> {
   int _index = 0;
+  late int _lastScriptureOpenEvent;
+  StreamSubscription<RemoteMessage>? _foregroundMessageSubscription;
   final _saved = GlobalKey<SavedScreenState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _lastScriptureOpenEvent =
+        FirebaseMessagingService.scriptureOpenEvents.value;
+    FirebaseMessagingService.scriptureOpenEvents
+        .addListener(_onScriptureNotificationOpened);
+    _foregroundMessageSubscription =
+        FirebaseMessagingService.foregroundMessages.listen(
+      _onForegroundScripture,
+    );
+  }
+
+  @override
+  void dispose() {
+    FirebaseMessagingService.scriptureOpenEvents
+        .removeListener(_onScriptureNotificationOpened);
+    _foregroundMessageSubscription?.cancel();
+    super.dispose();
+  }
+
+  void _onScriptureNotificationOpened() {
+    final event = FirebaseMessagingService.scriptureOpenEvents.value;
+    if (event == _lastScriptureOpenEvent) return;
+    _lastScriptureOpenEvent = event;
+    _navigateTo(0);
+  }
+
+  void _onForegroundScripture(RemoteMessage message) {
+    if (defaultTargetPlatform != TargetPlatform.android || !mounted) return;
+    _navigateTo(0);
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            message.notification?.body ?? 'Your annual scripture is ready.',
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {

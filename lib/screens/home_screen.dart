@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/auth_service.dart';
 import '../core/chime.dart';
+import '../core/firebase_messaging_service.dart';
 import '../core/live_stream_settings.dart';
 import '../core/models.dart';
 import '../core/session.dart';
@@ -54,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _scriptureRefreshAnnounceNew = false;
   bool _scriptureRefreshPending = false;
   bool _realtimeWarningShown = false;
+  late int _lastPushRefreshEvent;
   final _fb = TextEditingController();
 
   Future<void> _openLiveStream() async {
@@ -88,6 +90,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _lastPushRefreshEvent =
+        FirebaseMessagingService.scriptureRefreshEvents.value;
+    FirebaseMessagingService.scriptureRefreshEvents
+        .addListener(_onPushScriptureRefresh);
     unawaited(_loadLiveStreamSettings());
     _liveStreamPollTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (widget.active) unawaited(_loadLiveStreamSettings());
@@ -119,11 +125,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    FirebaseMessagingService.scriptureRefreshEvents
+        .removeListener(_onPushScriptureRefresh);
     _liveStreamPollTimer?.cancel();
     _scriptureRefreshDebounce?.cancel();
     _removeScriptureChannel();
     _fb.dispose();
     super.dispose();
+  }
+
+  void _onPushScriptureRefresh() {
+    final event = FirebaseMessagingService.scriptureRefreshEvents.value;
+    if (event == _lastPushRefreshEvent) return;
+    _lastPushRefreshEvent = event;
+    if (!widget.active) {
+      _scriptureRefreshPending = true;
+      return;
+    }
+    unawaited(_refreshScriptureFeed(announceNew: true));
   }
 
   void _subscribeToScriptureChanges(String? userId) {

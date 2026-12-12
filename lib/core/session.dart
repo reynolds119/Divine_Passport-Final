@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_helpers.dart';
 import 'auth_service.dart';
+import 'firebase_messaging_service.dart';
 import 'models.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -37,8 +38,13 @@ class Session extends ChangeNotifier {
             notifyListeners();
             break;
           case AuthChangeEvent.signedIn:
+            final userId = state.session?.user.id;
+            if (userId != null) {
+              FirebaseMessagingService.activateUser(userId);
+            }
             // An email-confirmation link opened the app with a session: pick the account up.
-            if (profile == null && !loading && !AuthFlow.active) unawaited(refresh(silent: true));
+            if (profile == null && !loading && !AuthFlow.active)
+              unawaited(refresh(silent: true));
             break;
           default:
             break;
@@ -47,7 +53,8 @@ class Session extends ChangeNotifier {
       onError: (Object error) {
         // supabase-flutter reports a bad/expired deep link through the stream's error channel.
         final d = describeAuthError(error);
-        final expired = RegExp(r'expired|invalid', caseSensitive: false).hasMatch('${d.message} ${d.code}');
+        final expired = RegExp(r'expired|invalid', caseSensitive: false)
+            .hasMatch('${d.message} ${d.code}');
         linkError = expired
             ? "That email link is invalid or has expired. If you've already confirmed your email, just sign in below. Otherwise request a new confirmation email."
             : d.message;
@@ -64,8 +71,17 @@ class Session extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final result = await loadApprovedProfile().timeout(const Duration(seconds: 15));
+      final result =
+          await loadApprovedProfile().timeout(const Duration(seconds: 15));
       profile = result.profile;
+      final signedInProfile = profile;
+      if (signedInProfile != null &&
+          signedInProfile.role == 'member' &&
+          signedInProfile.registrationStatus == 'APPROVED') {
+        unawaited(
+          FirebaseMessagingService.registerForUser(signedInProfile.userId),
+        );
+      }
     } catch (error) {
       loadError = error;
       profile = null;
@@ -77,9 +93,13 @@ class Session extends ChangeNotifier {
   }
 
   void signedIn(Profile p) {
+    FirebaseMessagingService.activateUser(p.userId);
     profile = p;
     linkError = null;
     loading = false;
+    if (p.role == 'member' && p.registrationStatus == 'APPROVED') {
+      unawaited(FirebaseMessagingService.registerForUser(p.userId));
+    }
     notifyListeners();
   }
 
@@ -112,7 +132,10 @@ class Session extends ChangeNotifier {
 }
 
 class SessionScope extends InheritedNotifier<Session> {
-  const SessionScope({super.key, required Session session, required super.child}) : super(notifier: session);
+  const SessionScope(
+      {super.key, required Session session, required super.child})
+      : super(notifier: session);
 
-  static Session of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SessionScope>()!.notifier!;
+  static Session of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SessionScope>()!.notifier!;
 }

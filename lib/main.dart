@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 
 import 'config.dart';
 import 'core/auth_service.dart';
+import 'core/firebase_messaging_service.dart';
 import 'core/session.dart';
 import 'screens/admin_notice_screen.dart';
 import 'screens/landing_screen.dart';
@@ -32,6 +35,7 @@ Future<void> main() async {
     startupStage = 'Session startup';
     final session = Session();
     runApp(DivinePassportApp(session: session));
+    unawaited(FirebaseMessagingService.initialize());
     await session.start();
   } catch (error) {
     runApp(

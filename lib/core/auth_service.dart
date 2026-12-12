@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import 'auth_helpers.dart';
+import 'firebase_messaging_service.dart';
 import 'models.dart';
 
 SupabaseClient get supabase => Supabase.instance.client;
@@ -117,6 +118,10 @@ Future<Profile> _applyPendingAvatar(Profile profile) async {
 /* ---------- session + profile ---------- */
 
 Future<void> clearBrokenSession() async {
+  final userId = supabase.auth.currentUser?.id;
+  if (userId != null) {
+    await FirebaseMessagingService.unregisterForUser(userId);
+  }
   try {
     await supabase.auth.signOut(scope: SignOutScope.local);
   } catch (_) {}
@@ -536,6 +541,10 @@ Future<String?> deleteOwnAccount(String password) async {
 
 /// Signs out of *this* device only. (supabase defaults to signing the member out everywhere.)
 Future<void> logout() async {
+  final userId = supabase.auth.currentUser?.id;
+  if (userId != null) {
+    await FirebaseMessagingService.unregisterForUser(userId);
+  }
   try {
     await supabase.auth.signOut(scope: SignOutScope.local);
   } catch (_) {}
