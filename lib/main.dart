@@ -19,6 +19,7 @@ Future<void> main() async {
     return;
   }
 
+  var startupStage = 'Supabase initialization';
   try {
     await Supabase.initialize(
       url: AppConfig.supabaseUrl,
@@ -28,34 +29,114 @@ Future<void> main() async {
       ),
     ).timeout(const Duration(seconds: 20));
 
+    startupStage = 'Session startup';
     final session = Session();
     runApp(DivinePassportApp(session: session));
     await session.start();
-  } catch (error, stackTrace) {
-    debugPrint('STARTUP ERROR: $error');
-    debugPrintStack(stackTrace: stackTrace);
-
+  } catch (error) {
     runApp(
-      const MaterialApp(
+      MaterialApp(
         debugShowCheckedModeBanner: false,
-        home: Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Divine Passport could not start. '
-                  'Please check your internet connection '
-                  'and restart the application.',
-                  textAlign: TextAlign.center,
+        home: _StartupErrorScreen(
+          stage: startupStage,
+          errorType: error.runtimeType.toString(),
+          message: _sanitizeStartupError(error),
+        ),
+      ),
+    );
+  }
+}
+
+String _sanitizeStartupError(Object error) {
+  var message = error.toString().replaceAll(RegExp(r'[\r\n]+'), ' ');
+  message = message.replaceAll(
+    RegExp(r'\bBearer\s+[A-Za-z0-9._~+/-]+=*', caseSensitive: false),
+    '[REDACTED]',
+  );
+  message = message.replaceAll(
+    RegExp(r'\b(?:sb_publishable|sb_secret)_[A-Za-z0-9_-]+\b'),
+    '[REDACTED_KEY]',
+  );
+  message = message.replaceAll(
+    RegExp(r'\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b'),
+    '[REDACTED_TOKEN]',
+  );
+  message = message.replaceAll(
+    RegExp(
+      r'\b(?:access[_ -]?token|refresh[_ -]?token|token|api[_ -]?key|apikey|authorization|password|secret)\s*[:=]\s*[^,\s}\]]+',
+      caseSensitive: false,
+    ),
+    '[REDACTED]',
+  );
+  message = message.replaceAll(
+    RegExp(r'\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b', caseSensitive: false),
+    '[REDACTED_EMAIL]',
+  );
+  message = message.replaceAll(
+    RegExp(r'\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b',
+        caseSensitive: false),
+    '[REDACTED_ID]',
+  );
+  message = message.replaceAll(
+    RegExp(r'\+?\d[\d ().-]{6,}\d'),
+    '[REDACTED_NUMBER]',
+  );
+
+  final sanitized = message.trim();
+  if (sanitized.isEmpty) return 'No additional error details available.';
+  return sanitized.length <= 300
+      ? sanitized
+      : '${sanitized.substring(0, 300)}...';
+}
+
+class _StartupErrorScreen extends StatelessWidget {
+  final String stage;
+  final String errorType;
+  final String message;
+
+  const _StartupErrorScreen({
+    required this.stage,
+    required this.errorType,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Divine Passport could not start',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 20),
+                    Text('Startup stage: $stage'),
+                    const SizedBox(height: 8),
+                    Text('Exception: $errorType'),
+                    const SizedBox(height: 8),
+                    const Text('Details:'),
+                    const SizedBox(height: 4),
+                    SelectableText(message),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Please check your internet connection and restart '
+                      'the application. If the problem continues, share '
+                      'these diagnostic details with support.',
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class DivinePassportApp extends StatelessWidget {
