@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/auth_service.dart';
@@ -44,7 +45,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   LiveStreamSettings _liveStreamSettings = LiveStreamSettings.hidden;
   String? _liveStreamError;
   Timer? _liveStreamPollTimer;
-  DateTime _lastCheck = DateTime.fromMillisecondsSinceEpoch(0);
+  Timer? _scriptureRefreshDebounce;
+  RealtimeChannel? _scriptureChannel;
+  String? _subscribedUserId;
+  Future<void>? _scriptureRefreshFuture;
+  bool _scriptureRefreshQueued = false;
+  bool _scriptureRefreshShowLoading = false;
+  bool _scriptureRefreshAnnounceNew = false;
+  bool _scriptureRefreshPending = false;
+  bool _realtimeWarningShown = false;
   final _fb = TextEditingController();
 
   Future<void> _openLiveStream() async {
@@ -87,10 +96,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final userId = SessionScope.of(context).profile?.userId;
+    if (userId != _subscribedUserId) {
+      _subscribeToScriptureChanges(userId);
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant HomeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.active && widget.active) {
       unawaited(_loadLiveStreamSettings());
+      if (_scriptureRefreshPending) {
+        _scriptureRefreshPending = false;
+        unawaited(_refreshScriptureFeed(announceNew: true));
+      }
     }
   }
 
@@ -98,8 +120,88 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _liveStreamPollTimer?.cancel();
+    _scriptureRefreshDebounce?.cancel();
+    _removeScriptureChannel();
     _fb.dispose();
     super.dispose();
+  }
+
+  void _subscribeToScriptureChanges(String? userId) {
+    _removeScriptureChannel();
+    _subscribedUserId = userId;
+    _realtimeWarningShown = false;
+    if (userId == null) return;
+
+    final channel = supabase.channel('scripture-feed-$userId');
+    _scriptureChannel = channel;
+    channel
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'deliveries',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+          callback: (_) => _scheduleScriptureRefresh(channel),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'scriptures',
+          callback: (payload) {
+            if (payload.newRecord['id'] == _cur?.scriptureId) {
+              _scheduleScriptureRefresh(channel);
+            }
+          },
+        )
+        .subscribe((status, _) {
+      if (!mounted || !identical(_scriptureChannel, channel)) return;
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        _realtimeWarningShown = false;
+      } else if ((status == RealtimeSubscribeStatus.channelError ||
+              status == RealtimeSubscribeStatus.timedOut) &&
+          !_realtimeWarningShown) {
+        _realtimeWarningShown = true;
+        if (widget.active) {
+          toast(
+            context,
+            'Automatic scripture updates are unavailable. Pull to refresh or reopen the app.',
+            ToastType.error,
+          );
+        }
+      }
+    });
+  }
+
+  void _scheduleScriptureRefresh(RealtimeChannel channel) {
+    if (!mounted || !identical(_scriptureChannel, channel)) return;
+    if (!widget.active) {
+      _scriptureRefreshPending = true;
+      return;
+    }
+    _scriptureRefreshDebounce?.cancel();
+    _scriptureRefreshDebounce = Timer(const Duration(milliseconds: 300), () {
+      _scriptureRefreshDebounce = null;
+      if (mounted && identical(_scriptureChannel, channel)) {
+        unawaited(_refreshScriptureFeed(announceNew: true));
+      }
+    });
+  }
+
+  void _removeScriptureChannel() {
+    final channel = _scriptureChannel;
+    _scriptureChannel = null;
+    if (channel != null) unawaited(_removeChannel(channel));
+  }
+
+  Future<void> _removeChannel(RealtimeChannel channel) async {
+    try {
+      await supabase.removeChannel(channel);
+    } on Exception catch (error) {
+      debugPrint('Could not remove scripture realtime channel: $error');
+    }
   }
 
   Future<void> _loadLiveStreamSettings() async {
@@ -157,29 +259,76 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _initialLoad() async {
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
-    try {
-      final d = await _loadCurrent();
-      _lastCheck = DateTime.now();
-      if (!mounted) return;
-      setState(() {
-        _cur = d;
-        _loading = false;
-      });
-      if (d != null) {
-        Chime.play();
-        _loadFeedback();
+    await _refreshScriptureFeed(showLoading: true);
+  }
+
+  Future<void> _refreshScriptureFeed({
+    bool showLoading = false,
+    bool announceNew = false,
+  }) {
+    _scriptureRefreshQueued = true;
+    _scriptureRefreshShowLoading |= showLoading;
+    _scriptureRefreshAnnounceNew |= announceNew;
+
+    final currentRefresh = _scriptureRefreshFuture;
+    if (currentRefresh != null) return currentRefresh;
+
+    final refresh = _drainScriptureRefreshes();
+    _scriptureRefreshFuture = refresh;
+    return refresh.whenComplete(() {
+      if (identical(_scriptureRefreshFuture, refresh)) {
+        _scriptureRefreshFuture = null;
       }
-    } catch (e) {
-      if (!mounted) return;
-      toast(context, toAppError(e).message, ToastType.error);
-      setState(() {
-        _loading = false;
-        _failed = true;
-      });
+      if (_scriptureRefreshQueued && mounted) {
+        unawaited(_refreshScriptureFeed());
+      }
+    });
+  }
+
+  Future<void> _drainScriptureRefreshes() async {
+    while (_scriptureRefreshQueued && mounted) {
+      _scriptureRefreshQueued = false;
+      final showLoading = _scriptureRefreshShowLoading;
+      final announceNew = _scriptureRefreshAnnounceNew;
+      _scriptureRefreshShowLoading = false;
+      _scriptureRefreshAnnounceNew = false;
+
+      if (showLoading) {
+        setState(() {
+          _loading = true;
+          _failed = false;
+        });
+      }
+
+      final previousId = _cur?.id;
+      try {
+        final delivery = await _loadCurrent();
+        if (!mounted) return;
+
+        final isNewDelivery = delivery != null && delivery.id != previousId;
+        setState(() {
+          _cur = delivery;
+          _loading = false;
+          _failed = false;
+          if (delivery == null) _feedback = [];
+        });
+        if (delivery != null && isNewDelivery) {
+          if (announceNew) {
+            toast(context, 'A new scripture has arrived', ToastType.success);
+          }
+          Chime.play();
+          await _loadFeedback();
+        }
+      } catch (error) {
+        if (!mounted) return;
+        if (showLoading || announceNew) {
+          toast(context, toAppError(error).message, ToastType.error);
+        }
+        setState(() {
+          _loading = false;
+          if (showLoading) _failed = true;
+        });
+      }
     }
   }
 
@@ -188,20 +337,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) async {
     if (state != AppLifecycleState.resumed) return;
     unawaited(_loadLiveStreamSettings());
-    if (_loading) return;
-    if (DateTime.now().difference(_lastCheck) < const Duration(minutes: 5)) {
-      return;
-    }
-    _lastCheck = DateTime.now();
-    try {
-      final d = await _loadCurrent();
-      if (d != null && d.id != _cur?.id && mounted) {
-        setState(() => _cur = d);
-        toast(context, 'A new scripture has arrived', ToastType.success);
-        Chime.play();
-        _loadFeedback();
-      }
-    } catch (_) {/* try again next time */}
+    await _refreshScriptureFeed(announceNew: true);
   }
 
   Future<void> _loadFeedback() async {
