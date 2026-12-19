@@ -54,8 +54,7 @@ workflows:
         submit_to_testflight: false
         submit_to_app_store: false
         
-
-        android-workflow:
+android-workflow:
     name: Divine Passport Android
     max_build_duration: 60
     instance_type: mac_mini_m2
@@ -74,11 +73,12 @@ workflows:
           flutter --version
           flutter pub get
 
-      - name: Build Android release APK
+      - name: Build signed Android APK
         script: |
           set -e
           : "${SUPABASE_URL:?Missing Supabase URL}"
           : "${SUPABASE_PUBLISHABLE_KEY:?Missing Supabase key}"
+          : "${CM_KEYSTORE_PATH:?Missing Android keystore}"
 
           flutter build apk --release \
             --dart-define="SUPABASE_URL=$SUPABASE_URL" \
@@ -86,6 +86,5 @@ workflows:
 
     artifacts:
       - build/app/outputs/flutter-apk/app-release.apk
-
 
       
