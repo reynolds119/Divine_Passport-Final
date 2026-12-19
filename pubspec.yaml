@@ -1,7 +1,7 @@
 name: divine_passport
 description: Divine Passport - a scripture made for you, every day. Pure Fire Miracle Ministries International.
 publish_to: "none"
-version: 2.2.0+1
+version: 2.2.0+2
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
